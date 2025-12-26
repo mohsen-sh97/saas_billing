@@ -1,0 +1,26 @@
+# env
+.env
+.env.local
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+.django_venv/
+*.sqlite3
+
+# django static/media
+backend/staticfiles/
+backend/media/
+
+# node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS/IDE
+.DS_Store
+.idea/
+.vscode/

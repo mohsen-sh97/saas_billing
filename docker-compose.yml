@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: saas_db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-saas_billing}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    container_name: saas_backend
+    env_file:
+      - ./.env
+    environment:
+      # inside docker, talk to postgres service by name
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: saas_frontend
+    environment:
+      # Next.js server (route handlers / server components) will call Django through docker network
+      DJANGO_API_BASE_URL: http://backend:8000
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+  # OPTIONAL: Stripe CLI in Docker to forward webhooks to Django.
+  # Stripe's docs show using STRIPE_API_KEY in the docker image. :contentReference[oaicite:0]{index=0}
+  stripe:
+    image: stripe/stripe-cli:latest
+    container_name: saas_stripe_cli
+    env_file:
+      - ./.env
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_DEVICE_NAME: docker-compose
+    command: listen --forward-to http://backend:8000/api/stripe/webhook/
+    depends_on:
+      - backend
+    profiles: ["stripe"]
+
+volumes:
+  pgdata:
+
